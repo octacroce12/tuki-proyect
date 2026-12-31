@@ -5,8 +5,10 @@ const e = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const pad = n => String(n).padStart(2, "0");
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
-const color = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : "#d81b7f";
-const inkOn = c => { const n = parseInt(color(c).slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 165 ? "#17101a" : "#fff"; };
+/* los colores de la primera versión se muestran con su equivalente de la paleta actual; el dato guardado no cambia */
+const OLD = { "#d81b7f": "#a81c32", "#17101a": "#6b4433", "#ff8cc3": "#d98583", "#7b52c4": "#80678f", "#0f8f88": "#4f7a74", "#c27a00": "#b57f25", "#c2293f": "#7a1428", "#2f6fd0": "#4f7596", "#5d8a1f": "#5f7a45", "#8a7a86": "#8c7462", "#ffd1e6": "#f7d3cd", "#e8d9f7": "#e9dbe6", "#d6f2ec": "#dfe6cd", "#fff0b8": "#f8e3b0", "#2b1a2c": "#6d1424" };
+const color = c => /^#[0-9a-f]{6}$/i.test(c || "") ? OLD[c.toLowerCase()] || c : "#a81c32";
+const inkOn = c => { const n = parseInt(color(c).slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 150 ? "#3a1f1d" : "#fff"; };
 const link = u => { u = String(u || "").trim(); if (u && !/^[a-z]+:/i.test(u)) u = "https://" + u; return /^https:\/\//i.test(u) ? u : ""; };
 const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
@@ -142,20 +144,20 @@ async function connect() {
   }
   await loadLocal(); if (cloudOn()) sync();
 }
-const THEMES = { rosa: ["Rosa Tuki", "#d81b7f", "#ff8cc3", "#ffe6f2", "#a80f5f"], violeta: ["Violeta embrujado", "#7b3fc4", "#c79bf2", "#f1e7fc", "#58269a"], vampiro: ["Rojo vampiro", "#c2203f", "#ff93a5", "#ffe8ec", "#8f1029"], laguna: ["Laguna negra", "#0b7f7a", "#6fd3cb", "#e0f6f3", "#075853"] };
-const PAPERS = { puntos: "Punteado", cuadros: "Cuadriculado", liso: "Liso", textura: "Texturizado" };
+const THEMES = { cereza: ["Cereza", "#a81c32", "#eeb0a9", "#faeee0", "#7c1024", "#4d0f1a"], frutilla: ["Frutillas con crema", "#bd3a52", "#f4bcbd", "#fdefec", "#8f2439", "#5f1a2b"], terciopelo: ["Rosa de terciopelo", "#7d1730", "#d9a3a0", "#f3e7da", "#5c0d20", "#37101a"], jardin: ["Jardín", "#4f6b3a", "#c5d1a3", "#f5f1e0", "#39502a", "#2a3a22"] };
+const PAPERS = { puntos: "Punteado", cuadros: "Vichy", liso: "Liso", textura: "Lino" };
 const SECT = { facu: "Facultad", trab: "Trabajos y contactos", habitos: "Hábitos", finanzas: "Finanzas", metas: "Metas y vision board" };
-const DEF = { name: "", app: "Tuki Proyect", phrase: "", theme: "rosa", paper: "puntos", hide: {}, cur: "ARS", total: 0, pass: 4, promo: 7, remind: 15 };
-const cfg = () => { const c = { ...DEF, ...(G("settings", "main") || {}) }; c.hide ||= {}; c.acad = !c.hide.facu; return c; };
+const DEF = { name: "", app: "Tuki Proyect", phrase: "", theme: "cereza", paper: "puntos", hide: {}, cur: "ARS", total: 0, pass: 4, promo: 7, remind: 15 };
+const cfg = () => { const c = { ...DEF, ...(G("settings", "main") || {}) }; c.hide ||= {}; if (!THEMES[c.theme]) c.theme = "cereza"; c.acad = !c.hide.facu; return c; };
 const setCfg = p => patch("settings", "main", p);
 
 /* categorías y accesos: los de fábrica se pueden pisar u ocultar */
-const PAL = ["#d81b7f", "#17101a", "#ff8cc3", "#7b52c4", "#0f8f88", "#c27a00", "#c2293f", "#2f6fd0", "#5d8a1f", "#8a7a86"];
-const CATS0 = [["facu", "Facultad", "#d81b7f"], ["estudio", "Estudio", "#7b52c4"], ["citas", "Citas y turnos", "#0f8f88"], ["eventos", "Eventos", "#ff8cc3"], ["personal", "Personal", "#17101a"]].map(([id, name, color]) => ({ id, name, color }));
+const PAL = ["#a81c32", "#6b4433", "#d98583", "#80678f", "#4f7a74", "#b57f25", "#7a1428", "#4f7596", "#5f7a45", "#8c7462"];
+const CATS0 = [["facu", "Facultad", "#a81c32"], ["estudio", "Estudio", "#80678f"], ["citas", "Citas y turnos", "#4f7a74"], ["eventos", "Eventos", "#d98583"], ["personal", "Personal", "#6b4433"]].map(([id, name, color]) => ({ id, name, color }));
 const LINKS0 = [["gmail", "Gmail", "https://mail.google.com"], ["gcal", "Google Calendar", "https://calendar.google.com"], ["drive", "Drive", "https://drive.google.com"], ["wa", "WhatsApp", "https://web.whatsapp.com"], ["spoti", "Spotify", "https://open.spotify.com"], ["yt", "YouTube", "https://www.youtube.com"]].map(([id, name, url]) => ({ id, name, url }));
 const over = (c, d) => [...d.map(x => G(c, x.id) || x), ...L(c).filter(x => !d.some(y => y.id === x.id))].filter(x => !x.hidden);
 const cats = () => over("cats", CATS0), links = () => over("links", LINKS0);
-const cat = id => G("cats", id) || CATS0.find(x => x.id === id) || { name: "Sin categoría", color: "#8a7a86" };
+const cat = id => G("cats", id) || CATS0.find(x => x.id === id) || { name: "Sin categoría", color: "#8c7462" };
 const subj = id => G("subjects", id);
 
 /* ---------- lógica de tareas ---------- */
@@ -187,16 +189,16 @@ function agenda(from, to, srcs) {
     const base = m.from || iso(new Date(m.at || Date.now())); if (!s.from) return;
     for (const d of occ({ date: base, rep: { f: "W", days: [+s.d], until: m.to } }, from, to)) out.push({ src: "clase", col: "subjects", id: m.id, title: m.name, date: d, end: d, time: s.from, to: s.to, color: m.color, sub: "Clase" + (s.room ? " · " + s.room : "") });
   });
-  if (ac && on("exam")) for (const x of L("exams")) if (x.date >= from && x.date <= to) out.push({ src: "exam", col: "exams", id: x.id, title: x.title, date: x.date, end: x.date, time: x.time, color: subj(x.subject)?.color || "#d81b7f", sub: [KIND[x.kind], subj(x.subject)?.name].filter(Boolean).join(" · "), done: x.done, remind: 1440, big: 1 });
+  if (ac && on("exam")) for (const x of L("exams")) if (x.date >= from && x.date <= to) out.push({ src: "exam", col: "exams", id: x.id, title: x.title, date: x.date, end: x.date, time: x.time, color: subj(x.subject)?.color || "#a81c32", sub: [KIND[x.kind], subj(x.subject)?.name].filter(Boolean).join(" · "), done: x.done, remind: 1440, big: 1 });
   if (on("exam")) for (const p of L("projects")) if (p.due >= from && p.due <= to) out.push({ src: "exam", col: "projects", id: p.id, title: p.title, date: p.due, end: p.due, color: p.color, sub: "Entrega de trabajo", done: p.status === "listo", big: 1 });
   if (on("pay")) {
-    for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ym = addM(ym, 1)) for (const b of L("bills")) { const d = billDue(b, ym); if (d >= from && d <= to && ym >= (b.from || "")) out.push({ src: "pay", col: "bills", id: b.id, title: b.name, date: d, end: d, color: "#c27a00", sub: "Pago · " + money(b.amount, b.cur), done: !!b.paid?.[ym] }); }
-    for (const b of L("debts")) for (let k = b.paid || 0; k < b.n; k++) { const d = addMonths(b.first, k); if (d > to) break; if (d >= from) out.push({ src: "pay", col: "debts", id: b.id, title: `${b.name} (cuota ${k + 1}/${b.n})`, date: d, end: d, color: "#c27a00", sub: "Cuota · " + money(b.amount, b.cur) }); }
+    for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ym = addM(ym, 1)) for (const b of L("bills")) { const d = billDue(b, ym); if (d >= from && d <= to && ym >= (b.from || "")) out.push({ src: "pay", col: "bills", id: b.id, title: b.name, date: d, end: d, color: "#b57f25", sub: "Pago · " + money(b.amount, b.cur), done: !!b.paid?.[ym] }); }
+    for (const b of L("debts")) for (let k = b.paid || 0; k < b.n; k++) { const d = addMonths(b.first, k); if (d > to) break; if (d >= from) out.push({ src: "pay", col: "debts", id: b.id, title: `${b.name} (cuota ${k + 1}/${b.n})`, date: d, end: d, color: "#b57f25", sub: "Cuota · " + money(b.amount, b.cur) }); }
   }
   if (on("other")) {
-    for (const g of L("goals")) if (g.date >= from && g.date <= to) out.push({ src: "other", col: "goals", id: g.id, title: g.title, date: g.date, end: g.date, color: "#ff8cc3", sub: "Meta", done: g.done });
-    for (const g of L("counts")) if (g.date >= from && g.date <= to) out.push({ src: "other", col: "counts", id: g.id, title: g.title, date: g.date, end: g.date, color: "#ff8cc3", sub: "Fecha importante" });
-    for (const g of L("docs")) if (g.due >= from && g.due <= to) out.push({ src: "other", col: "docs", id: g.id, title: g.title, date: g.due, end: g.due, color: "#ff8cc3", sub: "Vence documento" });
+    for (const g of L("goals")) if (g.date >= from && g.date <= to) out.push({ src: "other", col: "goals", id: g.id, title: g.title, date: g.date, end: g.date, color: "#d98583", sub: "Meta", done: g.done });
+    for (const g of L("counts")) if (g.date >= from && g.date <= to) out.push({ src: "other", col: "counts", id: g.id, title: g.title, date: g.date, end: g.date, color: "#d98583", sub: "Fecha importante" });
+    for (const g of L("docs")) if (g.due >= from && g.due <= to) out.push({ src: "other", col: "docs", id: g.id, title: g.title, date: g.due, end: g.due, color: "#d98583", sub: "Vence documento" });
   }
   return out.sort(by(x => x.date + (x.time || "00:00")));
 }

@@ -9,41 +9,46 @@ const I = {
 };
 const ic = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n] || I.star}"/></svg>`;
 
-/* Tuki, la murciélaga: happy | party | sleepy | worry */
+/* Frutas, moños y flores: piezas sueltas que comparten la escena, los iconos y los adornos */
+const ART = {
+  cherry: (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-15-12Q-10-44 8-58M17-8Q18-38 8-58" fill="none" stroke="#6b7a3f" stroke-width="3" stroke-linecap="round"/><path d="M8-58q12-14 30-8-8 16-30 8z" fill="#71864a"/><circle cx="-16" r="16" fill="#9c1428"/><circle cx="17" cy="5" r="16" fill="#b51d33"/><path d="M-27-3q2-8 9-9M6 2q2-8 9-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".65"/></g>`,
+  berry: (x, y, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-20C-16-28-31-16-27 2-23 20-9 31 0 34 9 31 23 20 27 2 31-16 16-28 0-20z" fill="#bf2236"/><path d="M12-23C27-24 30-10 27 2 23 20 9 31 0 34 14 20 20 0 12-23z" fill="#98152a"/><g fill="#f6d9a6">${[[-14, -8], [0, -6], [13, -8], [-17, 6], [-6, 8], [7, 7], [17, 5], [-8, 20], [4, 21]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="1.500" ry="2.600"/>`).join("")}</g><path d="M0-19C-8-15-17-14-22-19c5-2 8-5 12-6-3-3-4-6-4-9 6 1 10 4 12 7l2-9 4 9c3-4 7-6 12-7 0 4-1 7-4 9 5 1 8 4 12 6-6 5-15 4-24 0z" fill="#5f7a45"/></g>`,
+  bow: (x, y, s = 1, a = "var(--pk)", b = "var(--dk)") => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 4C-14 20-20 34-30 46l13-2 5 9C-4 38 0 22 2 6zM3 4c11 16 17 30 27 42l-13-2-5 9C4 38 0 22-2 6z" fill="${b}"/><path d="M0 0C-14-20-38-26-44-16s-4 32 4 34S-12 12 0 0zM0 0c14-20 38-26 44-16s4 32-4 34S12 12 0 0z" fill="${a}"/><path d="M-6-1c-12-6-22-8-31-6M-7 3c-10 2-18 5-25 9M6-1c12-6 22-8 31-6M7 3c10 2 18 5 25 9" fill="none" stroke="${b}" stroke-width="2.500" stroke-linecap="round"/><rect x="-8" y="-9" width="16" height="18" rx="6" fill="${a}" stroke="${b}" stroke-width="2"/></g>`,
+  rose: (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-26c12-6 26 4 25 16 8 10 0 26-12 26C6 26-10 26-15 16-28 14-32-2-24-11-24-24-10-32 0-26z" fill="#8f1428"/><path d="M-1-19c10-4 19 4 18 13 4 9-3 17-12 16-7 6-17 2-18-6-8-4-9-14-3-18 1-7 8-9 15-5z" fill="#b3223a"/><path d="M-8 2c-3-10 6-16 13-11 6 5 2 14-5 13-5-1-5-8 1-8M-19-6c-2 12 6 20 16 20M18-3c2 10-4 17-11 18" fill="none" stroke="#6d0c1d" stroke-width="2.500" stroke-linecap="round"/></g>`
+};
+/* Tuki, el osito de la agenda: happy | party | sleepy | worry */
 function tuki(mood = "happy", size = 120) {
-  const eyes = { happy: `<ellipse cx="82" cy="92" rx="12" ry="14" fill="#fff"/><ellipse cx="118" cy="92" rx="12" ry="14" fill="#fff"/><ellipse cx="84" cy="94" rx="7" ry="9" fill="var(--pk)"/><ellipse cx="116" cy="94" rx="7" ry="9" fill="var(--pk)"/><circle cx="84" cy="95" r="4" fill="#17101a"/><circle cx="116" cy="95" r="4" fill="#17101a"/><circle cx="87" cy="90" r="2.500" fill="#fff"/><circle cx="119" cy="90" r="2.500" fill="#fff"/>`,
-    party: `<path d="M71 95q11-15 22 0M107 95q11-15 22 0" fill="none" stroke="var(--pk2)" stroke-width="5" stroke-linecap="round"/>`,
-    sleepy: `<path d="M71 92q11 10 22 0M107 92q11 10 22 0" fill="none" stroke="var(--pk2)" stroke-width="5" stroke-linecap="round"/><path d="M148 52h12l-12 14h12M166 34h8l-8 10h8" fill="none" stroke="var(--pk)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` };
-  eyes.worry = eyes.happy + `<path d="M70 76l18-7M130 76l-18-7" stroke="var(--pk2)" stroke-width="4" stroke-linecap="round"/>`;
+  const shut = mood === "party" || mood === "sleepy", brow = mood === "worry" ? `<path d="M68 73l15-6M132 73l-15-6" stroke="#5b3a29" stroke-width="4" stroke-linecap="round"/>` : "";
+  const eyes = shut ? `<path d="${mood === "party" ? "M68 88q9-12 18 0M114 88q9-12 18 0" : "M68 84q9 9 18 0M114 84q9 9 18 0"}" fill="none" stroke="#3a1f1d" stroke-width="4.500" stroke-linecap="round"/>` : `<circle cx="77" cy="85" r="7.500" fill="#3a1f1d"/><circle cx="123" cy="85" r="7.500" fill="#3a1f1d"/><circle cx="79.500" cy="82" r="2.500" fill="#fff"/><circle cx="125.500" cy="82" r="2.500" fill="#fff"/>`;
   return `<svg class="tuki" width="${size}" height="${size * .85}" viewBox="0 0 200 170" aria-hidden="true">
-  <g fill="#2b1a2c"><path d="M62 96C44 70 24 62 4 68c8 8 9 16 7 26 9-3 17 0 21 9 8-4 17-1 21 8z"/><path d="M138 96c18-26 38-34 58-28-8 8-9 16-7 26-9-3-17 0-21 9-8-4-17-1-21 8z"/></g>
-  <path d="M4 68c20-6 40 2 58 28M196 68c-20-6-40 2-58 28" fill="none" stroke="var(--pk)" stroke-width="3"/>
-  <path d="M58 66 56 24l30 24zM142 66l2-42-30 24z" fill="#17101a"/><path d="M65 56 63 37l15 13zM135 56l2-19-15 13z" fill="var(--pk2)"/>
-  <ellipse cx="100" cy="98" rx="49" ry="51" fill="#17101a"/><path d="M61 128a49 51 0 0 0 78 0q-39 18-78 0z" fill="#2b1a2c"/>
-  ${eyes[mood] || eyes.happy}
-  ${mood === "party" || mood === "sleepy" ? "" : `<path d="M70 84l-8-5M72 79l-6-7M130 84l8-5M128 79l6-7" stroke="#17101a" stroke-width="3.500" stroke-linecap="round"/>`}
-  <ellipse cx="68" cy="110" rx="8" ry="5" fill="var(--pk)" opacity=".75"/><ellipse cx="132" cy="110" rx="8" ry="5" fill="var(--pk)" opacity=".75"/>
-  <path d="${mood === "worry" ? "M92 119q8-7 16 0" : "M89 112q11 11 22 0"}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>${mood === "worry" ? "" : `<path d="M94 115l3 8 4-6z" fill="#fff"/>`}
-  <path d="M100 141c-8-6-11-10-7-14 3-3 6-1 7 1 1-2 4-4 7-1 4 4 1 8-7 14z" fill="var(--pk2)"/><path d="M95 131l10 4M104 129l-7 8" stroke="#17101a" stroke-width="1.500"/>
-  <g transform="rotate(-14 66 46)"><path d="M66 46 44 34v24zM66 46l22-12v24z" fill="var(--pk)"/><path d="M44 34l12 11-12 13zM88 34 76 45l12 13z" fill="var(--dk)"/><circle cx="66" cy="46" r="7" fill="var(--pk2)"/></g></svg>`;
+  <circle cx="52" cy="42" r="24" fill="#a87650"/><circle cx="148" cy="42" r="24" fill="#a87650"/><circle cx="53" cy="44" r="13" fill="#e6bd9b"/><circle cx="147" cy="44" r="13" fill="#e6bd9b"/>
+  <ellipse cx="100" cy="84" rx="66" ry="59" fill="#bf8d64"/><path d="M39 106a66 59 0 0 0 122 0q-20 22-61 22t-61-22z" fill="#a87650"/>
+  <ellipse cx="100" cy="105" rx="31" ry="24" fill="#f3dfc3"/>${eyes}${brow}
+  <ellipse cx="59" cy="104" rx="10" ry="6.500" fill="#d9706f" opacity=".6"/><ellipse cx="141" cy="104" rx="10" ry="6.500" fill="#d9706f" opacity=".6"/>
+  <path d="M91 94q9-5 18 0-1 8-9 10-8-2-9-10z" fill="#4a2a22"/><path d="M100 103v6${mood === "worry" ? "M91 119q9-8 18 0" : "M100 109q-6 8-13 2M100 109q6 8 13 2"}" fill="none" stroke="#4a2a22" stroke-width="3" stroke-linecap="round"/>
+  ${ART.bow(100, 145, .62)}${mood === "sleepy" ? `<path d="M166 22h11l-11 13h11M184 6h7l-7 9h7" fill="none" stroke="var(--pk)" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"/>` : ""}${mood === "party" ? ART.berry(100, 22, .55) : ""}</svg>`;
 }
-/* Escena del encabezado: la escuela gótica, con cielo según la hora */
+/* Escena del encabezado: la mesa junto a la ventana, con la luz de cada momento del día */
 function scene(h = new Date().getHours()) {
-  const t = h >= 6 && h < 12 ? 0 : h >= 12 && h < 19 ? 1 : 2, [a, b, far, orb, dot] = [["var(--pk3)", "var(--pk2)", "color-mix(in srgb,var(--pk) 45%,var(--pk2))", "#fff", "#fff"], ["var(--pk2)", "var(--pk)", "var(--dk)", "var(--pk3)", "var(--pk3)"], ["color-mix(in srgb,var(--pk) 14%,#17101a)", "color-mix(in srgb,var(--pk) 62%,#17101a)", "color-mix(in srgb,var(--pk) 36%,#17101a)", "var(--pk3)", "var(--pk2)"]][t];
-  const win = (x, y, w = 14, hh = 26) => `<path d="M${x} ${y + hh}v-${hh - w / 2}q0-${w / 2} ${w / 2}-${w * .9}q${w / 2} ${w * .4} ${w / 2} ${w * .9}v${hh - w / 2}z" fill="${t === 2 ? "var(--pk2)" : "var(--pk3)"}"/>`;
-  const tower = (x, y, w, r) => `<path d="M${x} 340V${y}h${w}v${340 - y}zM${x - 7} ${y}l${w / 2 + 7}-${r} ${w / 2 + 7} ${r}z"/><path d="M${x + w / 2} ${y - r}v-16" stroke="#17101a" stroke-width="3"/>`;
-  const bat = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0c-6-8-14-10-24-8 4 3 5 7 4 11 5-2 8 0 10 4 3-3 6-3 10 1 4-4 7-4 10-1 2-4 5-6 10-4-1-4 0-8 4-11C14-10 6-8 0 0zM-4-1l0-6 4 3 4-3v6z" fill="#17101a"/>`;
-  const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 137) % 1190 + 5}" cy="${(i * 61) % 190 + 10}" r="${i % 3 ? 1.800 : 3}" fill="${dot}" opacity="${i % 3 ? .6 : .9}"/>`).join("");
-  return `<svg class="scene t${t}" viewBox="0 0 1200 340" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
-  <rect width="1200" height="340" fill="url(#sky)"/>${stars}
-  <circle cx="905" cy="112" r="84" fill="${orb}"/><path d="M905 28a84 84 0 0 1 0 168 100 100 0 0 0 0-168z" fill="${b}" opacity=".22"/>
-  <path d="M0 290q160-90 330-34t330-10 300 12 240-40v122H0z" fill="${far}"/>
-  <g fill="#17101a">${tower(770, 176, 54, 78)}${tower(1040, 150, 60, 92)}${tower(905, 118, 48, 84)}<path d="M790 340V214h290v126zM812 214l45-46 45 46zM958 214l45-46 45 46z"/><path d="M640 340V268h150v72zM632 268l84-34 84 34z"/></g>
-  ${win(788, 200)}${win(1062, 178)}${win(921, 142, 16, 30)}${win(850, 236)}${win(884, 236)}${win(962, 236)}${win(996, 236)}${win(1030, 236)}${win(664, 286)}${win(698, 286)}${win(732, 286)}
-  <circle cx="929" cy="196" r="13" fill="var(--pk2)"/><path d="M929 188v8l6 4" stroke="#17101a" stroke-width="2.500" fill="none"/><path d="M908 340v-46q0-20 21-30 21 10 21 30v46z" fill="var(--pk)"/><path d="M929 264v76" stroke="#17101a" stroke-width="3"/>
-  <path d="M0 318q300-34 620-8t580-6v36H0z" fill="#17101a"/>
-  <g stroke="#17101a" stroke-width="4">${Array.from({ length: 17 }, (_, i) => `<path d="M${1090 + i * 0 + (i % 7) * 18} 322v-34"/>`).join("")}<path d="M1084 300h116"/></g>
-  <path d="M590 322c4-40-4-62-26-88M588 286c14-14 22-20 40-24M580 262c-14-8-22-8-34-6M566 238c-4-14-2-22 4-32M610 268c4-10 10-14 18-16" stroke="#17101a" stroke-width="7" fill="none" stroke-linecap="round"/>
-  ${bat(820, 70, 1.100)}${bat(1010, 60, .8)}${bat(700, 130, .7)}${bat(1130, 96, .9)}</svg>`;
+  const t = h >= 6 && h < 12 ? 0 : h >= 12 && h < 19 ? 1 : 2, night = t === 2;
+  const [sky, sky2, hill, hill2] = [["#dcecee", "#fdf3dd", "#b9c79a", "#93a873"], ["#f9d9a0", "#f6b99a", "#b7a868", "#8f8a4e"], ["#2b2140", "#5c3350", "#3a3040", "#2a2331"]][t];
+  const book = (x, y, w, c, k = "#f3dfb8") => `<rect x="${x}" y="${y}" width="${w}" height="19" rx="2.500" fill="${c}"/><path d="M${x + 9} ${y + 1}v17M${x + 14} ${y + 1}v17M${x + w - 12} ${y + 1}v17" stroke="${k}" stroke-width="1.500" opacity=".8"/><path d="M${x + 30} ${y + 9.500}h${w - 60}" stroke="${k}" stroke-width="3" stroke-linecap="round" opacity=".75"/>`;
+  const sprig = (x, y) => `<path d="M1112 212Q${(1112 + x) / 2 + 6} ${(212 + y) / 2} ${x} ${y}" fill="none" stroke="#7d8b55" stroke-width="1.800"/>${[[0, 0], [9, 6], [-8, 7], [3, -9], [-7, -6], [12, -5]].map(([a, b]) => `<circle cx="${x + a}" cy="${y + b}" r="4" fill="#fffaf0"/><circle cx="${x + a}" cy="${y + b}" r="1.300" fill="#e3c27c"/>`).join("")}`;
+  const leaf = (x, y, r) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0q14-14 34 0-20 14-34 0z" fill="#5f7a45"/>`;
+  return `<svg class="scene t${t}" viewBox="0 0 1200 340" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${sky2}"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffd58a" stop-opacity="${night ? .55 : .3}"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+  <pattern id="vichy" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff6e8"/><path d="M0 0h16v32H0zM0 0h32v16H0z" fill="var(--pk)" opacity=".42"/><path d="M0 0h16v16H0z" fill="var(--pk)" opacity=".5"/></pattern><clipPath id="win"><path d="M856 232V92q0-74 84-74t84 74v140z"/></clipPath></defs>
+  <g clip-path="url(#win)"><rect x="850" y="10" width="180" height="230" fill="url(#sky)"/>${night ? `<circle cx="984" cy="76" r="20" fill="#fbeccb"/>${[[884, 70], [905, 108], [930, 60], [1002, 122], [960, 128], [894, 142]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.800" fill="#fbeccb"/>`).join("")}` : `<circle cx="984" cy="${t ? 118 : 84}" r="20" fill="#fff6da"/>`}<path d="M850 176q50-34 96-10t90-14v90H850z" fill="${hill}"/><path d="M850 206q60-28 110-8t80-8v60H850z" fill="${hill2}"/></g>
+  <path d="M856 232V92q0-74 84-74t84 74v140M940 18v214M856 126h168" fill="none" stroke="${night ? "#c9a98c" : "#fffaf1"}" stroke-width="8"/>
+  <path d="M776 340q10-50 14-90 2-20 24-20H1200v110z" fill="url(#vichy)"/><path d="M790 250q2-20 24-20H1200v9H816q-15 0-26 11z" fill="var(--dk)" opacity=".22"/>${night ? `<path d="M776 340q10-50 14-90 2-20 24-20H1200v110z" fill="#2a0a10" opacity=".34"/>` : ""}
+  <ellipse cx="866" cy="282" rx="72" ry="7" fill="#3a1210" opacity=".22"/><ellipse cx="1000" cy="300" rx="74" ry="8" fill="#3a1210" opacity=".22"/><ellipse cx="1112" cy="284" rx="42" ry="6" fill="#3a1210" opacity=".22"/>
+  ${book(802, 262, 132, "#6d1424")}${book(812, 243, 116, "#efc3b8", "#8f1428")}${book(806, 224, 124, "#8f1428")}
+  <circle cx="862" cy="176" r="84" fill="url(#glow)"/><path d="M840 184h44v36q0 4-4 4h-36q-4 0-4-4z" fill="#fff3dc"/><path d="M840 184h44v8q-22 6-44 0z" fill="#f2d6ab"/><path d="M862 184v-9" stroke="#5b3a29" stroke-width="2.500"/><path d="M862 150q10 13 8 20-2 7-8 7t-8-7q-2-7 8-20z" fill="#f2a63b"/><path d="M862 161q5 7 4 11-1 4-4 4t-4-4q-1-4 4-11z" fill="#fff0b8"/>${ART.bow(862, 206, .32)}
+  ${sprig(1064, 116)}${sprig(1088, 86)}${sprig(1154, 90)}${sprig(1172, 128)}<path d="M1112 222Q1104 176 1092 144M1112 222Q1118 170 1126 122M1112 222Q1134 188 1148 166" fill="none" stroke="#5f7a45" stroke-width="3.500"/>${leaf(1098, 178, 200)}${leaf(1121, 168, -20)}${leaf(1104, 196, 160)}${ART.rose(1090, 140, .95)}${ART.rose(1128, 114, 1.080)}${ART.rose(1152, 160, .85)}
+  <path d="M1092 200h40q-4 14 8 32 12 22 2 40-3 10-12 10h-36q-9 0-12-10-10-18 2-40 12-18 8-32z" fill="#fff8ec"/><path d="M1124 200h8q-4 14 8 32 12 22 2 40-3 10-12 10h-10q22-30 4-82z" fill="#e9d3b8"/>${ART.bow(1110, 222, .42)}
+  ${ART.berry(972, 208, .92, -14)}${ART.berry(1024, 208, .92, 16)}${ART.berry(998, 196, 1)}
+  <path d="M1048 224q30-6 28 16-2 22-38 22" fill="none" stroke="#f0dfc8" stroke-width="8"/><ellipse cx="1000" cy="292" rx="70" ry="10" fill="#fffaf1"/><ellipse cx="1000" cy="290" rx="50" ry="6" fill="#ead6bc"/>
+  <path d="M944 218q9 6 18.700 0t18.700 0 18.700 0 18.700 0 18.700 0 18.500 0q2 60-38 72h-36q-40-12-38-72z" fill="#fffaf1"/><path d="M1038 220q10 3 18 0-2 58-38 70h-16q34-18 36-70z" fill="#ead6bc"/>${ART.bow(994, 250, .4)}
+  ${ART.cherry(1050, 318, .62)}${ART.cherry(838, 314, .72)}</svg>`;
 }
 const empty = (t, d, btn = "", mood = "sleepy") => `<div class="empty">${tuki(mood, 96)}<div><b>${t}</b><p>${d}</p>${btn}</div></div>`;

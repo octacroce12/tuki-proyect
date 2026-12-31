@@ -1,6 +1,6 @@
 # Tuki Proyect
 
-Agenda y dashboard personal: tareas, calendario, facultad, trabajos, hábitos, finanzas y metas. Es una página web sin instalación ni compilación. Todo se personaliza desde la app, en **Ajustes**: nombre, frase, colores, papel, secciones, categorías y accesos.
+Agenda y dashboard personal: tareas, calendario, facultad, trabajos, hábitos, finanzas y metas. Es una página web sin instalación ni compilación. Tiene estética cottagecore: papel crema, rojo cereza, vichy, moños y puntilla. Todo se personaliza desde la app, en **Ajustes**: nombre, frase, colores, papel, secciones, categorías y accesos.
 
 ## Publicarla con GitHub Pages
 

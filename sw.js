@@ -1,6 +1,6 @@
 /* Red primero y copia guardada después: siempre se ve la última versión, y abre sin internet */
 /* Al cambiar la app, subí V acá y en los ?v= de index.html, así nadie mezcla archivos viejos y nuevos */
-const V = 3, C = "tuki-v" + V, FILES = ["./", "index.html", "config.js?v=" + V, "manifest.webmanifest", "css/tuki.css?v=" + V, ...["base", "sync", "art", "ics", "forms", "views-agenda", "views-facu", "views-personal", "app"].map(f => `js/${f}.js?v=${V}`), "icons/icon-192.png"];
+const V = 4, C = "tuki-v" + V, FILES = ["./", "index.html", "config.js?v=" + V, "manifest.webmanifest", "css/tuki.css?v=" + V, ...["base", "sync", "art", "ics", "forms", "views-agenda", "views-facu", "views-personal", "app"].map(f => `js/${f}.js?v=${V}`), "icons/icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("tuki-") && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener("fetch", e => {

@@ -50,10 +50,10 @@ function paint() { if (!queued) queued = requestAnimationFrame(() => { queued = 
 function render(force) {
   if (store.mode === "wait") { if (store.stale || store.dead) $("#main").innerHTML = `<section class="card" style="margin-top:28px">${empty("No pude abrir tus datos", store.dead ? "Recargá la página para volver a intentar." : "Sigo intentando. Revisá tu conexión.", "", "worry")}</section>`; return; }
   const shut = cloudOn() && !cloud.key; document.body.classList.toggle("shut", shut); if (shut) { document.body.classList.add("puntos"); if (!$(".gate")) $("#main").innerHTML = gate(); return; }
-  const a = document.activeElement, typing = $("#main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && /text|date/.test(a.type) || M;
+  const a = document.activeElement, typing = $("#main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && /text|date|file/.test(a.type) || M;
   if (typing && !force) { dirty = true; drawBell(); return; } dirty = false;
   const c = cfg(), g = NAV.find(g => Array.isArray(g[2]) && g[2].some(x => x[0] === view)), it = g?.[2].find(x => x[0] === view); if (c.hide[g?.[3]] || c.hide[it?.[3]]) view = "inicio";
-  const th = THEMES[c.theme] || THEMES.rosa, r = document.documentElement.style; ["--pk", "--pk2", "--pk3", "--dk"].forEach((k, i) => r.setProperty(k, th[i + 1]));
+  const th = THEMES[c.theme], r = document.documentElement.style; ["--pk", "--pk2", "--pk3", "--dk", "--wine"].forEach((k, i) => r.setProperty(k, th[i + 1]));
   Object.keys(PAPERS).forEach(p => document.body.classList.toggle(p, p === c.paper)); if (!inClaude) document.title = c.app;
   const wk = $("#wk"), sc = wk?.scrollTop, sx = wk?.scrollLeft, fid = a?.id && $("#main").contains(a) ? a.id : ""; let hint = "";
   if (!fid && $("#main").contains(a) && a.dataset?.a) hint = Object.entries(a.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("");
