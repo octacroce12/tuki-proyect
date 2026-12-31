@@ -1,5 +1,5 @@
 /* Red primero y copia guardada después: siempre se ve la última versión, y abre sin internet */
-const C = "tuki-v1", FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "css/tuki.css", ...["base", "art", "ics", "forms", "views-agenda", "views-facu", "views-personal", "app"].map(f => `js/${f}.js`), "icons/icon-192.png"];
+const C = "tuki-v2", FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "css/tuki.css", ...["base", "sync", "art", "ics", "forms", "views-agenda", "views-facu", "views-personal", "app"].map(f => `js/${f}.js`), "icons/icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("tuki-") && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener("fetch", e => {

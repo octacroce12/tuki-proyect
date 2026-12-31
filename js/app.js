@@ -18,7 +18,7 @@ function nav() {
   $("#tabs").innerHTML = [["inicio", "Inicio", "home"], ["tareas", "Tareas", "check"]].map(tab).join("") + `<button class="add" data-a="addmenu">${ic("plus", 22)}Agregar</button>` + tab(["calendario", "Calendario", "cal"]) + `<button data-a="menu">${ic("menu", 22)}Menú</button>`;
 }
 const tab = ([id, n, i]) => `<button data-go="${id}" class="${view === id ? "on" : ""}">${ic(i, 22)}${n}</button>`;
-function top_() { $("#top").innerHTML = `<div class="find">${ic("search")}<input type="text" id="find" data-in="find" aria-label="Buscar en toda la agenda" placeholder="Buscar en todo" autocomplete="off"></div><div class="r"><button class="b p new" data-a="addmenu" aria-label="Agregar">${ic("plus", 18)}<span class="lb">Agregar</span></button><button class="i" data-a="bell" aria-label="Notificaciones" id="bell"></button></div>`; }
+function top_() { $("#top").innerHTML = `<div class="find">${ic("search")}<input type="text" id="find" data-in="find" aria-label="Buscar en toda la agenda" placeholder="Buscar en todo" autocomplete="off"></div><div class="r"><span id="save" role="status"></span><button class="b p new" data-a="addmenu" aria-label="Agregar">${ic("plus", 18)}<span class="lb">Agregar</span></button><button class="i" data-a="bell" aria-label="Notificaciones" id="bell"></button></div>`; }
 
 /* avisos calculados a partir de los datos */
 function alerts() {
@@ -49,6 +49,7 @@ function find(q) {
 function paint() { if (!queued) queued = requestAnimationFrame(() => { queued = 0; render(); }); }
 function render(force) {
   if (store.mode === "wait") { if (store.stale || store.dead) $("#main").innerHTML = `<section class="card" style="margin-top:28px">${empty("No pude abrir tus datos", store.dead ? "Recargá la página para volver a intentar." : "Sigo intentando. Revisá tu conexión.", "", "worry")}</section>`; return; }
+  const shut = cloudOn() && !cloud.key; document.body.classList.toggle("shut", shut); if (shut) { document.body.classList.add("puntos"); if (!$(".gate")) $("#main").innerHTML = gate(); return; }
   const a = document.activeElement, typing = $("#main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && /text|date/.test(a.type) || M;
   if (typing && !force) { dirty = true; drawBell(); return; } dirty = false;
   const c = cfg(), g = NAV.find(g => Array.isArray(g[2]) && g[2].some(x => x[0] === view)), it = g?.[2].find(x => x[0] === view); if (c.hide[g?.[3]] || c.hide[it?.[3]]) view = "inicio";
@@ -56,14 +57,14 @@ function render(force) {
   Object.keys(PAPERS).forEach(p => document.body.classList.toggle(p, p === c.paper)); if (!inClaude) document.title = c.app;
   const wk = $("#wk"), sc = wk?.scrollTop, sx = wk?.scrollLeft, fid = a?.id && $("#main").contains(a) ? a.id : ""; let hint = "";
   if (!fid && $("#main").contains(a) && a.dataset?.a) hint = Object.entries(a.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("");
-  $("#main").innerHTML = V[view](); nav(); drawBell();
+  $("#main").innerHTML = V[view](); nav(); drawBell(); sayCloud();
   const w2 = $("#wk"); if (w2) { w2.scrollTop = sc ?? 7 * 48; w2.scrollLeft = sx ?? (phone() && ui.cal.m === "semana" ? ((wd(ui.cal.d) + 6) % 7) * 92 : 0); }
   if (fid) $("#" + CSS.escape(fid))?.focus({ preventScroll: true }); else if (hint) $("#main").querySelector(hint)?.focus({ preventScroll: true });
   if (!c.welcomed && !L("settings").length && !M && store.mode !== "wait" && store.kind !== "claude" && !ls.get("skip")) { ls.set("skip", "1"); persona(true); }
 }
 function go(v, keep) { if (!V[v]) v = "inicio"; const same = v === view; view = v; closePop(); document.body.classList.remove("menu"); if (!keep && location.hash !== "#" + v) location.hash = v; render(true); if (!same) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); } }
 function status() {
-  const s = store.dead ? "Se cortó la conexión con tus datos. Recargá la página." : store.stale && store.mode === "cloud" ? "Sin conexión. Los cambios se guardan acá y se suben cuando vuelva internet." : store.user && store.localCount && store.mode === "cloud" ? `<span>Hay ${plural(store.localCount, "elemento guardado", "elementos guardados")} solo en este dispositivo.</span><button class="b s" data-a="upload">Pasarlos a mi cuenta</button>` : "";
+  const s = store.dead ? "Se cortó la conexión con tus datos. Recargá la página." : !cloudOn() || !cloud.key ? "" : { offline: "Sin conexión. Los cambios quedan en este dispositivo y se suben cuando vuelva internet.", key: `<span>La clave venció o cambió. Tus cambios quedan en este dispositivo.</span><button class="b s" data-a="newkey">Poner la clave nueva</button>`, denied: `<span>La clave no tiene permiso para guardar. Tus cambios quedan en este dispositivo.</span><button class="b s" data-a="newkey">Cambiar la clave</button>`, error: "GitHub no respondió bien. Tus cambios quedan en este dispositivo y se vuelve a intentar.", wait: "GitHub pidió una pausa. Se vuelve a intentar solo." }[cloud.state] || "";
   if ($("#status").innerHTML !== s) $("#status").innerHTML = s;
 }
 function toast(msg, act) { const d = document.createElement("div"); d.className = "toast"; d.innerHTML = "<span></span>"; d.firstChild.textContent = msg; if (act) { const b = document.createElement("button"); b.textContent = act.label; b.onclick = () => { act.fn(); d.remove(); }; d.append(b); } $("#toasts").append(d); while ($("#toasts").children.length > 3) $("#toasts").firstChild.remove(); setTimeout(() => d.remove(), act ? 8000 : 4500); }
@@ -71,12 +72,6 @@ function toast(msg, act) { const d = document.createElement("div"); d.className 
 function persona(first) {
   openForm("persona", "", { ...cfg() }, { title: first ? "Armá tu agenda" : "Tu agenda", ok: first ? "Empezar" : "Guardar", f: () => [{ k: "name", l: "Cómo te llamás", h: 1 }, { k: "app", l: "Nombre de la agenda", r: 1, h: 1 }, { k: "phrase", l: "Frase, firma o dedicatoria", hint: "Opcional. Aparece en el inicio" }, { k: "theme", l: "Color", t: "select", o: O(Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, t[0]]))), h: 1 }, { k: "paper", l: "Papel de fondo", t: "select", o: O(PAPERS), h: 1 }, { k: "cur", l: "Moneda principal", t: "select", o: O(CUR), h: 1 }], extra: () => first ? `<p class="mut" style="grid-column:1/-1">Todo esto se cambia cuando quieras desde Ajustes.</p>` : "", save: o => { setCfg({ ...o, welcomed: true }); } });
 }
-function account() {
-  openForm("cuenta", "", {}, { title: "Entrar o crear cuenta", ok: "Entrar", f: () => [{ k: "mail", l: "Mail", r: 1 }, { k: "pass", l: "Contraseña", t: "password", r: 1, hint: "Seis caracteres o más" }, { k: "isnew", l: "Es mi primera vez, crear la cuenta", t: "check" }], extra: () => `<p style="grid-column:1/-1"><button type="button" class="b s" data-a="forgot">Olvidé mi contraseña</button></p>`,
-    save(o) { store.auth[o.isnew ? "createUserWithEmailAndPassword" : "signInWithEmailAndPassword"](o.mail, o.pass).then(() => { closeModal(); toast("Listo, tu agenda se sincroniza"); }).catch(authErr); return false; } });
-}
-const authErr = x => { const m = { "auth/invalid-credential": "El mail o la contraseña no coinciden.", "auth/wrong-password": "El mail o la contraseña no coinciden.", "auth/user-not-found": "No hay una cuenta con ese mail. Tildá «Es mi primera vez».", "auth/email-already-in-use": "Ese mail ya tiene cuenta. Destildá «Es mi primera vez».", "auth/weak-password": "La contraseña necesita seis caracteres o más.", "auth/invalid-email": "Revisá el mail.", "auth/network-request-failed": "No hay conexión.", "auth/unauthorized-domain": "Falta autorizar esta dirección en Firebase. Está en el README." }[x?.code]; if (x?.code !== "auth/popup-closed-by-user") toast(m || "No se pudo entrar. Probá de nuevo."); };
-
 const small = (title, f, save, extra) => openForm("small", "", {}, { title, f: () => f, save, extra });
 const A = {
   menu() { if (phone()) document.body.classList.toggle("menu"); else { const m = document.body.classList.toggle("mini"); ls.set("mini", m ? "1" : ""); } nav(); },
@@ -114,12 +109,15 @@ const A = {
   paybill(b) { const x = G("bills", b.dataset.id), ym = ui.fin, tid = `bill-${x.id}-${ym}`, on = !x.paid?.[ym]; patch("bills", x.id, { paid: { [ym]: on } }); if (on) put("tx", { id: tid, kind: "out", amount: x.amount, cur: x.cur, cat: x.cat, note: x.name, fixed: true, date: ym === today().slice(0, 7) ? today() : billDue(x, ym) }); else drop("tx", tid, 1); },
   paydebt(b) { const x = G("debts", b.dataset.v), n = x.paid + 1, tid = `debt-${x.id}-${n}`; patch("debts", x.id, { paid: n }); put("tx", { id: tid, kind: "out", amount: x.amount, cur: x.cur, cat: "Cuotas", note: `${x.name}, cuota ${n}`, fixed: true, date: today() }); toast(`Cuota ${n} pagada`, { label: "Deshacer", fn: () => { patch("debts", x.id, { paid: n - 1 }); drop("tx", tid, 1); } }); },
   save(b) { const x = G("savings", b.dataset.v); small("Sumar a " + e(x.name), [{ k: "m", l: "Monto", t: "number", r: 1, hint: "En negativo si sacaste plata" }], o => { patch("savings", x.id, { now: Math.max(0, (G("savings", x.id).now || 0) + o.m) }); }); },
-  set(b) { setCfg({ [b.dataset.k]: b.dataset.v }); }, persona() { persona(); }, login() { account(); }, google() { store.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(authErr); }, logout() { store.auth.signOut(); }, upload() { uploadLocal(); },
-  forgot() { const m = $("#f-mail").value.trim(); if (!m) return toast("Escribí tu mail primero."); store.auth.sendPasswordResetEmail(m).then(() => toast("Si ese mail tiene cuenta, te llega un enlace para cambiarla.")).catch(authErr); },
+  set(b) { setCfg({ [b.dataset.k]: b.dataset.v }); }, persona() { persona(); }, syncnow() { cloud.state = "saving"; sayCloud(); sync().then(() => render(true)); },
+  newkey() { openForm("clave", "", {}, { title: "Cambiar la clave", ok: "Usar esta clave", f: () => [{ k: "key", l: "Clave nueva", t: "password", r: 1 }], save(o) { unlock(o.key).then(m => { if (m) toast(m); else { closeModal(); toast("Clave cambiada"); } }); return false; } }); },
+  lock() { info("Cerrar en este dispositivo", `<p>Se borra la copia de este navegador. La agenda sigue guardada en la nube, y para volver a abrirla acá vas a necesitar la clave.</p>`, `<button class="b" data-a="close">Cancelar</button><button class="b p" data-a="lockok">Cerrar la agenda</button>`); },
+  lockok() { lock().then(ok => { closeModal(); if (!ok) toast("Hay cambios sin subir. Conectate a internet y probá de nuevo."); render(true); }); },
   notif() { Notification.requestPermission().then(() => render(true)); }, backup() { save(`tuki-copia-${today()}.json`, JSON.stringify({ tuki: 1, at: new Date().toISOString(), data: Object.fromEntries(COLS.map(c => [c, L(c)])) })); }
 };
 function setUi(k, v) { const p = k.split("."); if (p[1]) ui[p[0]][p[1]] = v; else ui[k] = v; render(true); }
 const Q = {
+  unlock(f) { const b = $("button", f), k = $("#g-key"); b.disabled = true; b.textContent = "Abriendo…"; unlock(k.value).then(m => { if (!m) return; b.disabled = false; b.textContent = "Abrir"; $("#g-err").textContent = m; k.focus(); }); },
   form() { submitForm(); },
   quick(f) { const i = $("#q-title"), title = i.value.trim(); if (!title) { i.focus(); return; } const o = put("tasks", { title, date: $("#q-date").value, time: "", prio: 2, cat: $("#q-cat")?.value || (cfg().acad ? "facu" : "personal"), done: false }); if (o) { render(true); const n = $("#q-title"); n.value = ""; n.focus(); } }
 };
@@ -144,7 +142,7 @@ let deb; addEventListener("input", ev => {
 addEventListener("focusout", () => setTimeout(() => { if (dirty && !M) paint(); }, 0));
 addEventListener("keydown", ev => {
   if (ev.key === "Escape") { if (M) closeModal(); else if (popK) { closePop(); $("#find").value = ""; } else document.body.classList.remove("menu"); }
-  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); $("#find").focus(); }
+  if (!document.body.classList.contains("shut") && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); $("#find").focus(); }
   if (ev.key === "Tab" && M) { const f = $$("button,input:not([type=hidden]),select,textarea,a", $("#modal")).filter(x => x.offsetParent && !x.disabled), a = f[0], z = f.at(-1); if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
 });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h, true); });
@@ -153,7 +151,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (V[h
 const fired = new Set((ls.get("fired") || "").split("|")); let day = today();
 function notify(t, b) { toast(t + ". " + b); try { if ("Notification" in window && Notification.permission === "granted") { if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(t, { body: b, icon: "icons/icon-192.png" })); else new Notification(t, { body: b, icon: "icons/icon-192.png" }); } } catch { } }
 function remind() {
-  if (store.mode === "wait") return; const now = new Date(), nowM = dn(today()) * 1440 + now.getHours() * 60 + now.getMinutes();
+  if (store.mode === "wait" || (cloudOn() && !cloud.key)) return; const now = new Date(), nowM = dn(today()) * 1440 + now.getHours() * 60 + now.getMinutes();
   for (const a of agenda(today(), addD(today(), 8), ["event", "task", "exam"])) { if (a.remind == null || a.remind === "" || a.done) continue; const at = dn(a.date) * 1440 + mins(a.time || "09:00"), w = at - a.remind, k = `${a.id}${a.date}${a.time || ""}`; if (nowM >= w && nowM < Math.max(w + 15, Math.min(at, w + 720)) && !fired.has(k)) { fired.add(k); ls.set("fired", [...fired].slice(-200).join("|")); notify(a.title, cap(rel(a.date)) + (a.time ? " a las " + a.time : "") + (a.sub ? ". " + a.sub : "")); } }
 }
 setInterval(() => {

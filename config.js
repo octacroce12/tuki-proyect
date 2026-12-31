@@ -1,10 +1,4 @@
-/* Sincronización entre dispositivos (opcional).
-   Pegá acá la configuración web de tu proyecto de Firebase. Los pasos están en README.md.
-   Con apiKey vacío, la app funciona igual y guarda todo en el navegador.
-   Estos valores no son secretos: la seguridad la dan las reglas de firestore.rules. */
-window.TUKI_FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
-};
+/* Dónde se guardan los datos de la agenda: un repositorio PRIVADO de GitHub.
+   Acá no va ninguna clave. La clave (token) la pega cada persona en su dispositivo.
+   Con repo vacío, la app funciona sin clave y guarda todo en el navegador. */
+window.TUKI_GITHUB = { owner: "octacroce12", repo: "tuki-datos" };

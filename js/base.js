@@ -64,12 +64,13 @@ function occ(it, from, to) {
 
 /* ---------- almacenamiento ----------
    local: IndexedDB de este navegador (funciona sin cuenta y sin internet).
-   cloud: Firebase, si config.js está completo y hay sesión iniciada. Sincroniza entre dispositivos.
+   Si config.js tiene un repositorio, sync.js combina esa copia con GitHub.
    claude: base privada de la cuenta, cuando la app se abre como vista previa dentro de Claude. */
 const COLS = ["tasks", "events", "cats", "notes", "counts", "links", "projects", "contacts", "docs", "mails", "checks", "subjects", "exams", "papers", "habits", "hlog", "tx", "budgets", "bills", "debts", "savings", "goals", "focus", "settings"];
 const S = Object.fromEntries(COLS.map(c => [c, new Map()]));
 const inClaude = !!window.claude?.use;
-const store = { mode: "wait", kind: "local", stale: false, db: null, root: "", assets: null, dl: null, user: null, auth: null, loaded: new Set(), chain: {}, off: [], localCount: 0 };
+if (!inClaude) { const m = document.createElement("meta"); m.httpEquiv = "Content-Security-Policy"; m.content = "script-src 'self'; connect-src 'self' https://api.github.com https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"; document.head.append(m); }
+const store = { mode: "wait", kind: "local", stale: false, db: null, root: "", assets: null, dl: null, loaded: new Set(), chain: {} };
 const L = c => [...S[c].values()];
 const G = (c, id) => S[c].get(id);
 const plain = o => JSON.parse(JSON.stringify(o));
@@ -89,76 +90,57 @@ const chan = "BroadcastChannel" in window ? new BroadcastChannel("tuki") : null;
 if (chan) chan.onmessage = () => store.mode === "local" && loadLocal();
 
 const ref = (c, id) => store.db.collection(store.root + c).doc(id);
-const ERR = { quota_exceeded: "Se llenó el espacio de tu agenda. Borrá registros viejos o fotos.", revoked: "Se cortó la conexión con tus datos. Recargá la página.", resource_exhausted: "Demasiados cambios seguidos. Esperá unos segundos.", invalid_argument: "Ese dato no se pudo guardar.", "permission-denied": "La nube rechazó el cambio. Revisá las reglas de Firestore.", QuotaExceededError: "Este dispositivo se quedó sin espacio. Borrá fotos o registros viejos." };
+const ERR = { quota_exceeded: "Se llenó el espacio de tu agenda. Borrá registros viejos o fotos.", revoked: "Se cortó la conexión con tus datos. Recargá la página.", resource_exhausted: "Demasiados cambios seguidos. Esperá unos segundos.", invalid_argument: "Ese dato no se pudo guardar.", QuotaExceededError: "Este dispositivo se quedó sin espacio. Borrá fotos o registros viejos." };
 const fail = x => { toast(ERR[x?.code] || ERR[x?.name] || "No se pudo guardar el último cambio. Probá de nuevo."); console.warn("guardar", x?.code || x?.name, x?.message); };
 function write(c, id, op) {
-  if (store.mode === "local") return idb[op.del ? "del" : "set"](c + "/" + id, op.full).then(() => chan?.postMessage(1)).catch(fail);
-  if (store.kind === "firebase") { const r = ref(c, id); return (op.del ? r.delete() : op.part ? r.set(op.part, { merge: true }) : r.set(op.full)).catch(fail); }
+  if (store.mode === "local") {
+    seq++; const p = op.del ? idb.run("readwrite", s => { s.delete(c + "/" + id); if (cloudOn()) s.put(op.del, "_del/" + c + "/" + id); }) : idb.set(c + "/" + id, op.full);
+    return p.then(() => { chan?.postMessage(1); markDirty(c); }).catch(fail);
+  }
   const k = c + "/" + id, r = ref(c, id), go = async () => {
     if (op.del) return r.delete(); if (!op.part) return r.set(op.full);
     try { await r.update(op.part); } catch (x) { if (x?.code !== "invalid_argument" || (await r.get()).exists) throw x; await r.set(op.full); }
   };
   return store.chain[k] = (store.chain[k] || Promise.resolve()).then(() => go().catch(async x => { if (x?.code !== "unavailable") throw x; await new Promise(q => setTimeout(q, 600 + Math.random() * 900)); await go(); })).catch(fail);
 }
-const ready = () => store.mode !== "wait" || (toast("La agenda todavía se está abriendo. Probá en un segundo."), false);
+const stamp = o => Math.max(Date.now(), (o?._u || 0) + 1);
+let seq = 0;
+const ready = () =>  store.mode !== "wait" || (toast("La agenda todavía se está abriendo. Probá en un segundo."), false);
 function put(c, o) {
   if (!ready()) return null;
-  o = plain({ ...o, id: o.id || uid(), at: o.at || Date.now() }); S[c].set(o.id, o); write(c, o.id, { full: o }); paint(); return o;
+  o = plain({ ...o, id: o.id || uid(), at: o.at || Date.now(), _u: stamp(S[c].get(o.id) || o) }); S[c].set(o.id, o); write(c, o.id, { full: o }); paint(); return o;
 }
 function patch(c, id, p) {
   if (!ready()) return;
-  p = plain(p); const full = merge(S[c].get(id) || { id, at: Date.now() }, p); S[c].set(id, full);
+  p = plain({ ...p, _u: stamp(S[c].get(id)) }); const full = merge(S[c].get(id) || { id, at: Date.now() }, p); S[c].set(id, full);
   write(c, id, { part: { id, ...p }, full }); paint();
 }
 function drop(c, id, quiet) {
-  const old = S[c].get(id); if (!old || !ready()) return; S[c].delete(id); write(c, id, { del: 1 });
+  const old = S[c].get(id); if (!old || !ready()) return; S[c].delete(id); write(c, id, { del: stamp(old) });
   paint(); if (!quiet) toast("Eliminado", { label: "Deshacer", fn: () => put(c, old) });
 }
 async function loadLocal() {
-  let rows = []; try { rows = await idb.all(); } catch (x) { toast("Este navegador no deja guardar datos (¿modo privado?). Lo que cargues se pierde al cerrar."); }
+  let rows = [], n; try { do { n = seq; rows = await idb.all(); } while (n !== seq); } catch (x) { toast("Este navegador no deja guardar datos (¿modo privado?). Lo que cargues se pierde al cerrar."); }
   for (const c of COLS) S[c] = new Map();
   for (const [k, v] of rows) { const i = k.indexOf("/"), c = k.slice(0, i); if (S[c]) S[c].set(k.slice(i + 1), v); }
   store.mode = "local"; store.kind = "local"; status(); paint();
 }
-function subscribe(kind, db, root) {
-  store.off.forEach(f => f()); store.off = []; store.loaded.clear(); Object.assign(store, { mode: "wait", kind, db, root, stale: false, dead: false });
-  for (const c of COLS) S[c] = new Map();
-  const seen = new Set(), timer = setTimeout(() => { store.stale = true; status(); }, 10000);
-  for (const c of COLS) store.off.push(db.collection(root + c).onSnapshot(q => {
-    S[c] = new Map(q.docs.map(d => [d.id, { ...d.data(), id: d.id }])); seen.add(c); if (!q.metadata.fromCache) store.loaded.add(c);
-    /* Firebase guarda en cola sin internet, así que alcanza con la copia local; en Claude se espera la respuesta real */
-    if ((kind === "firebase" ? seen : store.loaded).size === COLS.length) store.mode = "cloud";
-    if (store.loaded.size === COLS.length) { clearTimeout(timer); store.stale = false; }
+function subscribe(db, root) {
+  Object.assign(store, { kind: "claude", db, root }); const timer = setTimeout(() => { store.stale = true; status(); paint(); }, 10000);
+  for (const c of COLS) db.collection(root + c).onSnapshot(q => {
+    S[c] = new Map(q.docs.map(d => [d.id, { ...d.data(), id: d.id }])); if (!q.metadata.fromCache) store.loaded.add(c);
+    if (store.loaded.size === COLS.length) { clearTimeout(timer); store.stale = false; store.mode = "cloud"; }
     status(); paint();
-  }, x => { clearTimeout(timer); store.dead = true; console.warn("leer", c, x?.code); status(); }));
-  store.off.push(() => clearTimeout(timer)); status(); paint();
+  }, x => { clearTimeout(timer); store.dead = true; console.warn("leer", c, x?.code); status(); paint(); });
 }
-const script = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function connect() {
   if (inClaude) {
     const use = n => window.claude.use(n).catch(() => null);
     use("downloads").then(d => { store.dl = d; }); use("assets").then(a => { store.assets = a; });
     const [db, user] = await Promise.all([use("db"), use("user")]), id = db && user ? await user.id() : null;
-    return id ? subscribe("claude", db, `data/users/${id}/lists/`) : loadLocal();
+    if (id) return subscribe(db, `data/users/${id}/lists/`);
   }
-  await loadLocal();
-  const cf = window.TUKI_FIREBASE; if (!cf?.apiKey) return;
-  try {
-    await script("lib/firebase-app-compat.js"); await Promise.all([script("lib/firebase-auth-compat.js"), script("lib/firebase-firestore-compat.js")]);
-    firebase.initializeApp(cf); const db = firebase.firestore(); store.auth = firebase.auth(); store.auth.languageCode = "es";
-    if (window.TUKI_EMULATOR) { db.useEmulator("127.0.0.1", 8080); store.auth.useEmulator("http://127.0.0.1:9099"); }
-    await db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-    store.auth.onAuthStateChanged(async u => {
-      store.user = u; if (!u) { store.off.forEach(f => f()); store.off = []; return loadLocal(); }
-      store.localCount = (await idb.all().catch(() => [])).length; subscribe("firebase", db, `users/${u.uid}/`);
-    });
-  } catch (x) { console.warn("firebase", x?.message); toast("No se pudo conectar con la nube. Seguís trabajando en este dispositivo."); }
-}
-/* pasa a la cuenta lo que se cargó antes de iniciar sesión; no pisa lo que ya está en la nube */
-async function uploadLocal() {
-  const rows = await idb.all(); let n = 0;
-  for (const [k, v] of rows) { const i = k.indexOf("/"), c = k.slice(0, i); if (S[c] && !S[c].has(k.slice(i + 1))) { put(c, v); n++; } }
-  await idb.clear(); store.localCount = 0; toast(plural(n, "elemento pasado", "elementos pasados") + " a tu cuenta"); status(); paint();
+  await loadLocal(); if (cloudOn()) sync();
 }
 const THEMES = { rosa: ["Rosa Tuki", "#d81b7f", "#ff8cc3", "#ffe6f2", "#a80f5f"], violeta: ["Violeta embrujado", "#7b3fc4", "#c79bf2", "#f1e7fc", "#58269a"], vampiro: ["Rojo vampiro", "#c2203f", "#ff93a5", "#ffe8ec", "#8f1029"], laguna: ["Laguna negra", "#0b7f7a", "#6fd3cb", "#e0f6f3", "#075853"] };
 const PAPERS = { puntos: "Punteado", cuadros: "Cuadriculado", liso: "Liso", textura: "Texturizado" };
@@ -234,10 +216,10 @@ async function save(filename, data) {
 const csv = rows => "\ufeff" + rows.map(r => r.map(v => { v = typeof v === "number" ? String(v).replace(".", ",") : String(v ?? ""); if (/^[=+@]|^-(?!\d)/.test(v)) v = "'" + v; return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";")).join("\r\n");
 /* Las fotos se achican antes de guardarse, para que entren en el dispositivo y en la nube */
 async function upImg(file) {
-  const bmp = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  const bmp = await createImageBitmap(file), k = Math.min(1, (cloudOn() ? 800 : 1000) / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
   if (store.assets) return (await store.assets.upload(await new Promise(r => c.toBlob(r, "image/jpeg", .85)))).id;
-  let q = .8, u; do { u = c.toDataURL("image/jpeg", q); q -= .15; } while (u.length > 4e5 && q > .2); return u;
+  let q = .8, u; do { u = c.toDataURL("image/jpeg", q); q -= .15; } while (u.length > (cloudOn() ? 2e5 : 4e5) && q > .2); return u;
 }
 const img = v => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : /^[\w.-]+$/.test(v || "") ? "/_blob/" + v : "";
